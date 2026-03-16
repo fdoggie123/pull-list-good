@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Produce Pull">
+<title>Produce Pull List</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: #f0f7f2;
+    color: #1b3a2d;
+    min-height: 100vh;
+    padding-bottom: 90px;
+  }
+
+  header {
+    background: linear-gradient(135deg, #2d6a4f 0%, #40916c 100%);
+    color: white;
+    padding: 48px 20px 20px;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(45,106,79,0.3);
+  }
+
+  header h1 { font-size: 1.6rem; font-weight: 900; }
+  header p { font-size: 0.82rem; opacity: 0.8; margin-top: 4px; font-weight: 600; }
+
+  .date {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+
+  .item-row {
+    display: flex;
+    align-items: center;
+    background: white;
+    border-bottom: 1px solid #e2f0e8;
+    padding: 0 16px;
+    min-height: 58px;
+    gap: 12px;
+    transition: background 0.2s;
+  }
+
+  .item-row.crossed {
+    background: #f5f5f5;
+  }
+
+  .item-name {
+    flex: 1;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1b3a2d;
+    padding: 16px 0;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.2s;
+    position: relative;
+  }
+
+  .item-row.crossed .item-name {
+    color: #aaa;
+    text-decoration: line-through;
+  }
+
+  .qty-box {
+    width: 72px;
+    height: 40px;
+    border: 2px solid #c7e8d4;
+    border-radius: 10px;
+    background: #f0f7f2;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #2d6a4f;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .qty-box:focus {
+    border-color: #40916c;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(64,145,108,0.15);
+  }
+
+  .qty-box.has-value {
+    background: #d8f3dc;
+    border-color: #40916c;
+    color: #2d6a4f;
+  }
+
+  .item-row.crossed .qty-box {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .bottom-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-top: 1px solid #c7e8d4;
+    padding: 10px 16px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 10px;
+  }
+
+  .bot-btn {
+    flex: 1;
+    padding: 13px;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .bot-btn:active { transform: scale(0.96); }
+  .btn-clear { background: #f0f7f2; color: #6b8f78; }
+  .btn-print { background: linear-gradient(135deg, #f4a261, #e76f51); color: white; }
+
+  @media print {
+    .bottom-bar { display: none !important; }
+    header { background: #2d6a4f !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: white; }
+    .qty-box { border: 1px solid #999; background: white !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🥦 Produce Pull List</h1>
+  <p>Tap name to cross off · Enter qty then press Enter for next</p>
+  <div class="date" id="dateLabel"></div>
+</header>
+
+<div id="listContainer"></div>
+
+<div class="bottom-bar">
+  <button class="bot-btn btn-clear" onclick="clearAll()">↺ Clear All</button>
+  <button class="bot-btn btn-print" onclick="window.print()">🖨 Print</button>
+</div>
+
+<script>
+const items = [
+  "Celery",
+  "Mushrooms",
+  "Sweet Delight Tomatoes",
+  "Roma Tomatoes",
+  "Snack Carrots",
+  "Baby Cucumbers",
+  "Blackberries",
+  "Strawberries",
+  "Raspberries",
+  "Blueberries",
+  "Slaw",
+  "Rocket",
+  "Spinach",
+  "Gourmet Mix",
+  "Cos Lettuce",
+  "Broccoli",
+  "Spring Onion",
+  "Carrots",
+  "Capsicum",
+  "Cucumber",
+  "Iceberg Lettuce",
+  "Royal Apple",
+  "Pink Lady Apple",
+  "Green Apple",
+  "Red Grapes",
+  "Green Grapes",
+  "Nectarines",
+  "Peaches"
+];
+
+const allIds = [];
+
+function build() {
+  const container = document.getElementById('listContainer');
+  let html = '';
+
+  items.forEach((item, idx) => {
+    const id = `qty_${idx}`;
+    allIds.push(id);
+    html += `
+      <div class="item-row" id="row_${idx}">
+        <span class="item-name" onclick="toggleCross(${idx})">${item}</span>
+        <input
+          class="qty-box"
+          id="${id}"
+          type="number"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          min="0"
+          placeholder="—"
+        >
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
+
+  allIds.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', () => onValueChange(i));
+    el.addEventListener('keydown', (e) => handleKey(e, i));
+  });
+}
+
+function toggleCross(idx) {
+  const row = document.getElementById(`row_${idx}`);
+  row.classList.toggle('crossed');
+}
+
+function handleKey(e, idx) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    // Skip crossed-out rows
+    let next = idx + 1;
+    while (next < allIds.length && document.getElementById(`row_${next}`).classList.contains('crossed')) {
+      next++;
+    }
+    if (next < allIds.length) {
+      const el = document.getElementById(allIds[next]);
+      if (el) {
+        el.focus();
+        el.select();
+        setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+      }
+    } else {
+      document.getElementById(allIds[idx]).blur();
+    }
+  }
+}
+
+function onValueChange(idx) {
+  const el = document.getElementById(allIds[idx]);
+  if (el.value && parseFloat(el.value) > 0) {
+    el.classList.add('has-value');
+  } else {
+    el.classList.remove('has-value');
+  }
+}
+
+function clearAll() {
+  if (!confirm('Clear all quantities and uncross all items?')) return;
+  allIds.forEach((id, idx) => {
+    const el = document.getElementById(id);
+    el.value = '';
+    el.classList.remove('has-value');
+    document.getElementById(`row_${idx}`).classList.remove('crossed');
+  });
+}
+
+const d = new Date();
+document.getElementById('dateLabel').textContent = d.toLocaleDateString('en-AU', {
+  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+});
+
+build();
+</script>
+</body>
+</html>
